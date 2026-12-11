@@ -1,0 +1,27 @@
+
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Private and generated data
+data/raw/*
+data/processed/*
+
+# Generated reports
+reports/*
+
+# Editor files
+.vscode/
