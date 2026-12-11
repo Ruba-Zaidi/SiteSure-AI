@@ -32,3 +32,34 @@ OpenPyXL, Git, GitHub and VS Code.
 BCA Student | Aspiring AI Engineer
 
 GitHub: [Ruba-Zaidi](https://github.com/Ruba-Zaidi)
+
+## Project structure
+
+The app uses a multi-page structure from the beginning:
+
+```text
+SiteSure-AI/
+├── app.py
+├── assets/
+├── config/
+├── database/
+├── pages/
+│   ├── 1_Home.py
+│   ├── 2_Dashboard.py
+│   ├── 3_Projects.py
+│   ├── 4_Measurement.py
+│   ├── 5_Billing.py
+│   ├── 6_Reports.py
+│   └── 7_Settings.py
+├── src/
+├── requirements.txt
+└── README.md
+```
+
+## Run locally
+
+```bash
+python -m venv .venv
+pip install -r requirements.txt
+streamlit run app.py
+```

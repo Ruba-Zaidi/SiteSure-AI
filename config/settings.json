@@ -1,0 +1,11 @@
+{
+    "accent_color": "#0F766E",
+    "error_notifications": true,
+    "font_size": "Medium",
+    "landing_page": "Home",
+    "layout": "Wide",
+    "sidebar": "Expanded",
+    "success_notifications": true,
+    "theme": "Light",
+    "warning_notifications": true
+}

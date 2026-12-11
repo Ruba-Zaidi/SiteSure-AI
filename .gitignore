@@ -1,0 +1,24 @@
+# Python cache
+__pycache__/
+*.py[cod]
+
+# Virtual environment
+.venv/
+venv/
+
+# Environment variables and secrets
+.env
+.env.*
+.streamlit/secrets.toml
+
+# Local databases, including the demo database
+*.db
+*.sqlite
+*.sqlite3
+
+# Generated reports
+*.csv
+*.xlsx
+
+# Editor files
+.vscode/

@@ -1,0 +1,7 @@
+# Direct packages used by SiteSure AI.
+# Keeping this list short makes a fresh install easier to understand.
+streamlit>=1.50,<2.0
+pandas>=2.0,<4.0
+numpy>=1.26,<3.0
+scikit-learn>=1.4,<2.0
+openpyxl>=3.1,<4.0
