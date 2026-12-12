@@ -1,6 +1,7 @@
 import streamlit as st
+from database.db import create_table, save_project, get_projects
 from src.calculations import calculate_volume, calculate_bill, calculate_discrepancy
-
+create_table()
 # Page configuration
 st.set_page_config(
     page_title="SiteSure AI",
@@ -16,7 +17,30 @@ st.write(
     "A smart platform to verify construction measurements, "
     "audit billing calculations, and identify discrepancies."
 )
+# Saved Projects
+st.subheader("Saved Projects")
 
+projects = get_projects()
+
+if projects:
+
+    st.dataframe(
+        [
+            {
+                "Project ID": p[0],
+                "Project Name": p[1],
+                "Location": p[2],
+                "Contractor": p[3],
+                "Budget (₹)": p[4],
+                "Created At": p[5]
+            }
+            for p in projects
+        ],
+        use_container_width=True
+    )
+
+else:
+    st.info("No saved projects yet.")
 st.divider()
 
 # Dashboard metrics
@@ -49,12 +73,27 @@ contractor_name = st.text_input("Enter Contractor Name")
 
 location = st.text_input("Enter Project Location")
 
+budget = st.number_input(
+    "Enter Project Budget (₹)",
+    min_value=0.0,
+    value=0.0
+)
+
 if st.button("Save Project Details"):
-    if project_name and contractor_name and location:
-        st.success("Project details entered successfully!")
+
+    if project_name and contractor_name and location and budget > 0:
+
+        save_project(
+            project_name,
+            location,
+            contractor_name,
+            budget
+        )
+
+        st.success("Project saved successfully!")
+
     else:
         st.warning("Please fill in all project details.")
-
 st.divider()
 # Measurement Verification
 
