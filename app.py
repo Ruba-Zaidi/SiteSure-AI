@@ -1,10 +1,12 @@
 import streamlit as st
 
+from database.db import create_table
 from src.settings import load_settings
 from src.ui import apply_theme
 
 
 settings = load_settings()
+create_table()
 
 st.set_page_config(
     page_title="SiteSure AI",
