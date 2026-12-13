@@ -1,7 +1,12 @@
 import streamlit as st
 
-from src.ui import page_header
+from database.db import create_table, get_projects
+from src.ui import kpi_cards, page_header
 
 
-page_header("home", "SiteSure AI", "Construction Billing & Measurement Auditor")
-st.info("The Dashboard now includes measurement and billing calculators.")
+create_table()
+page_header("home", "SiteSure AI",
+            "Construction Billing & Measurement Auditor")
+projects = get_projects()
+kpi_cards([("Total Projects", len(projects))])
+st.info("Create a project, then add its measurements and billing records.")

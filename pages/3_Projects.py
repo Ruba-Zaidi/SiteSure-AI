@@ -6,7 +6,7 @@ from src.ui import page_header, section_title
 
 create_table()
 page_header("folder", "Project Management",
-            "Create projects and store them in SQLite.")
+            "Create projects and connect them with measurement and billing audits.")
 
 section_title("add_circle", "Create project")
 with st.form("create_project"):
