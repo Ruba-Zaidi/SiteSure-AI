@@ -22,12 +22,16 @@ length = st.number_input("Length (m)", min_value=0.0, value=5.0)
 width = st.number_input("Width (m)", min_value=0.0, value=4.0)
 height = st.number_input("Height (m)", min_value=0.0, value=3.0)
 items = st.number_input("Number of items", min_value=1, value=1, step=1)
-result = analyze_measurement(length, width, height, items)
+reported = st.number_input("Reported volume (m³, optional)", min_value=0.0, value=0.0)
+result = analyze_measurement(length, width, height, items, reported or None)
 st.metric("Calculated volume", f"{result['total_volume']:.2f} m³")
+if result["variance"] is not None:
+    st.metric("Variance", f"{result['variance']:.2f} m³")
 if st.button("Save measurement"):
     try:
         save_measurement(project_id, length, width, height,
-                         result["total_volume"], items=items)
+                         result["total_volume"], items=items, reported_volume=reported or None,
+                         variance=result["variance"])
         st.success("Measurement saved successfully.")
         st.rerun()
     except ValueError as error:
