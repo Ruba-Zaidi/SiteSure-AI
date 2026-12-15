@@ -5,6 +5,7 @@ import pandas as pd
 from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
+from src.anomaly_detection import analyze_measurements
 
 
 MEASUREMENT_COLUMNS = [
@@ -47,11 +48,12 @@ def measurement_dataframe(measurements):
             "reported_volume": m[8] if len(m) > 8 else None,
         })
 
-    analyzed = records
+    analyzed = analyze_measurements(records)
+
     for record in analyzed:
-        record["Risk Level"] = "Not checked yet"
-        record["Anomaly Method"] = "Not checked yet"
-        record["Anomaly Details"] = ""
+        record["Risk Level"] = record["risk_level"]
+        record["Anomaly Method"] = record["anomaly_method"]
+        record["Anomaly Details"] = "; ".join(record["anomaly_reasons"])
 
     return pd.DataFrame(analyzed, columns=MEASUREMENT_COLUMNS)
 
