@@ -63,3 +63,5 @@ python -m venv .venv
 pip install -r requirements.txt
 streamlit run app.py
 ```
+
+The sidebar navigation, page titles and settings page were polished on Day 9.
