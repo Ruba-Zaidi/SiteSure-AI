@@ -15,8 +15,8 @@ in one place:
 
 The pages themselves still use normal Streamlit components
 (metrics, columns, tabs, forms, charts). This file only holds
-the colours, a few repeated building blocks, and a few repeated
-building blocks used by the pages.
+the colours, a few repeated building blocks, and one small
+scroll fix explained near the bottom of the theme code.
 """
 
 import streamlit as st
@@ -375,14 +375,320 @@ def apply_theme(settings):
         unsafe_allow_html=True,
     )
 
+    fix_input_scrolling()
 
+
+def build_scroll_fix_script():
+    """
+    Return the small JavaScript used by fix_input_scrolling().
+
+    It is kept in a separate function so a simple test can check
+    that the important safeguards are still present.
+    """
+    return """
+    <script>
+    (function () {
+        const parentWindow = window.parent;
+        if (!parentWindow || parentWindow === window) return;
+
+        const doc = parentWindow.document;
+
+        // Streamlit reruns the Python code often. This flag makes
+        // sure we add the wheel listener only once, even after
+        // reruns and page changes.
+        // SiteSure AI: do NOT return early if an older copy ran.
+        // The old install-once flag could leave the page with no
+        // working listener after a rerun/navigation in real
+        // Chrome. Remove the previous handler and register a
+        // fresh one every time this script runs.
+        parentWindow.__sitesureInputScrollFixInstalled = true;
+        if (parentWindow.__sitesureWheelHandler) {
+            doc.removeEventListener(
+                "wheel", parentWindow.__sitesureWheelHandler, true
+            );
+            parentWindow.removeEventListener(
+                "wheel", parentWindow.__sitesureWheelHandler, true
+            );
+        }
+
+        const controlSelector = [
+            "input",
+            "textarea",
+            "select",
+            '[contenteditable="true"]',
+            '[role="combobox"]',
+            '[role="spinbutton"]',
+            '[role="slider"]',
+            '[data-baseweb="select"]',
+            '[data-testid="stNumberInput"]',
+            '[data-testid="stTextInput"]',
+            '[data-testid="stTextArea"]',
+            '[data-testid="stSelectbox"]',
+            '[data-testid="stDateInput"]',
+            '[data-testid="stTimeInput"]',
+            '[data-testid="stSlider"]',
+            '[data-testid="stRadio"]',
+            '[data-testid="stCheckbox"]'
+        ].join(",");
+
+        function isVisible(element) {
+            return Boolean(
+                element &&
+                element.getClientRects().length &&
+                parentWindow.getComputedStyle(element).visibility !== "hidden"
+            );
+        }
+
+        function openMenuIsShowing() {
+            const expanded = doc.querySelector(
+                '[aria-expanded="true"]'
+            );
+            if (isVisible(expanded)) return true;
+
+            const menus = doc.querySelectorAll(
+                '[data-baseweb="popover"] [role="listbox"], ' +
+                '[data-baseweb="menu"], [role="listbox"], [role="menu"]'
+            );
+            return Array.from(menus).some(isVisible);
+        }
+
+        function normaliseDelta(delta, deltaMode, pageSize) {
+            // deltaMode 0 = pixels (mouse/touchpad),
+            // 1 = lines, 2 = whole pages.
+            if (deltaMode === 1) return delta * 16;
+            if (deltaMode === 2) return delta * pageSize;
+            return delta;
+        }
+
+        function canScroll(element, deltaX, deltaY) {
+            if (!element) return false;
+            const canScrollY =
+                element.scrollHeight > element.clientHeight &&
+                ((deltaY > 0 &&
+                    element.scrollTop + element.clientHeight <
+                        element.scrollHeight - 1) ||
+                 (deltaY < 0 && element.scrollTop > 0));
+            const canScrollX =
+                element.scrollWidth > element.clientWidth &&
+                ((deltaX > 0 &&
+                    element.scrollLeft + element.clientWidth <
+                        element.scrollWidth - 1) ||
+                 (deltaX < 0 && element.scrollLeft > 0));
+            return canScrollX || canScrollY;
+        }
+
+        function findScrollContainer(target, deltaX, deltaY) {
+            const sidebar = target.closest('[data-testid="stSidebar"]');
+            const candidates = sidebar
+                ? [
+                    sidebar.querySelector(
+                        '[data-testid="stSidebarContent"]'
+                    ),
+                    sidebar,
+                    doc.querySelector('[data-testid="stSidebar"]')
+                  ]
+                : [
+                    target.closest('[data-testid="stMain"]'),
+                    doc.querySelector('[data-testid="stMain"]'),
+                    doc.querySelector("section.main"),
+                    doc.querySelector(
+                        '[data-testid="stAppViewContainer"]'
+                    ),
+                    doc.scrollingElement
+                  ];
+
+            return candidates.find(function (element) {
+                return canScroll(element, deltaX, deltaY);
+            }) || candidates.find(Boolean);
+        }
+
+        function sitesureWheelHandler(event) {
+            if (event.__sitesureHandled) return;
+            const path = event.composedPath
+                ? event.composedPath() : [];
+            const target = path[0] || event.target;
+            if (!target || typeof target.closest !== "function") return;
+
+            // If the user has opened a dropdown menu, let the
+            // wheel scroll that menu. If the menu is short or
+            // already at its end, stop the wheel there instead
+            // of letting it chain through and scroll the page.
+            const openMenu = target.closest(
+                '[data-baseweb="popover"], [data-baseweb="menu"], ' +
+                '[role="listbox"], [role="menu"]'
+            );
+            if (openMenu) {
+                let menuScroller = target;
+                while (
+                    menuScroller &&
+                    menuScroller !== openMenu.parentElement
+                ) {
+                    if (canScroll(
+                        menuScroller, event.deltaX, event.deltaY
+                    )) {
+                        return;
+                    }
+                    menuScroller = menuScroller.parentElement;
+                }
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+                return;
+            }
+
+            const control = target.closest(controlSelector);
+            if (!control) return;
+
+            // A closed selectbox should let the page scroll.
+            // An open selectbox keeps its normal menu behaviour.
+            if (
+                control.closest(
+                    '[data-testid="stSelectbox"], ' +
+                    '[data-baseweb="select"], [role="combobox"]'
+                ) &&
+                openMenuIsShowing()
+            ) {
+                const menus = doc.querySelectorAll(
+                    '[data-baseweb="popover"] [role="listbox"], ' +
+                    '[data-baseweb="menu"], [role="listbox"], ' +
+                    '[role="menu"]'
+                );
+                const menu = Array.from(menus).find(function (item) {
+                    return isVisible(item) &&
+                        canScroll(item, event.deltaX, event.deltaY);
+                });
+                event.preventDefault();
+                event.stopPropagation();
+                event.stopImmediatePropagation();
+                if (menu) {
+                    menu.scrollBy({
+                        left: event.deltaX,
+                        top: event.deltaY,
+                        behavior: "auto"
+                    });
+                }
+                return;
+            }
+
+            // A long textarea being edited may need its own
+            // internal scrolling. If it is not focused, or it
+            // cannot scroll further in this direction, the page
+            // scrolls instead.
+            const textarea = target.closest("textarea");
+            if (
+                textarea &&
+                doc.activeElement === textarea &&
+                canScroll(textarea, event.deltaX, event.deltaY)
+            ) {
+                return;
+            }
+
+            const pageHeight = parentWindow.innerHeight || 800;
+            const pageWidth = parentWindow.innerWidth || 1200;
+            const deltaX = normaliseDelta(
+                event.deltaX, event.deltaMode, pageWidth
+            );
+            const deltaY = normaliseDelta(
+                event.deltaY, event.deltaMode, pageHeight
+            );
+            if (!deltaX && !deltaY) return;
+
+            // Stop the input from swallowing the wheel event.
+            // This also stops a focused number input from
+            // changing its value while the user is scrolling.
+            event.preventDefault();
+            event.stopPropagation();
+            event.stopImmediatePropagation();
+
+            const container = findScrollContainer(
+                target, deltaX, deltaY
+            );
+            if (container && container !== doc.scrollingElement) {
+                container.scrollBy({
+                    left: deltaX,
+                    top: deltaY,
+                    behavior: "auto"
+                });
+            } else {
+                parentWindow.scrollBy({
+                    left: deltaX,
+                    top: deltaY,
+                    behavior: "auto"
+                });
+            }
+            event.__sitesureHandled = true;
+            // A focused number input can keep grabbing the wheel
+            // in Chrome. Blurring it after we scroll guarantees
+            // the next wheel movement scrolls the page too.
+            // The user can click the field again to edit it.
+            const active = doc.activeElement;
+            if (
+                active && active.tagName === "INPUT" &&
+                (active.type === "number" ||
+                 active.getAttribute("role") === "spinbutton")
+            ) {
+                active.blur();
+            }
+        }
+        parentWindow.__sitesureWheelHandler = sitesureWheelHandler;
+        doc.addEventListener(
+            "wheel", sitesureWheelHandler,
+            { capture: true, passive: false }
+        );
+        parentWindow.addEventListener(
+            "wheel", sitesureWheelHandler,
+            { capture: true, passive: false }
+        );
+    })();
+    </script>
+    """
+
+
+def fix_input_scrolling():
+    """
+    Let the page scroll when the mouse is over a form field.
+
+    Why this is needed:
+    Streamlit/BaseWeb inputs can consume mouse-wheel events.
+    A focused number input may treat the wheel as "change the
+    value", and other controls can stop the event reaching the
+    page. The result feels like the page is stuck until the
+    cursor moves to an empty area.
+
+    The tiny script above listens before the input receives the
+    wheel event, stops the input from trapping it, and scrolls
+    the main Streamlit area (or sidebar) by the same amount.
+    Typing, clicking +/- buttons, and opening dropdowns still
+    work normally.
+    """
+    # Streamlit 1.68 recommends st.iframe instead of the older
+    # streamlit.components.v1.html. The fallback keeps this
+    # helper working if Ruba ever runs an older Streamlit.
+    if hasattr(st, "iframe"):
+        st.iframe(
+            build_scroll_fix_script(),
+            width=1,
+            height=1,
+            tab_index=-1,
+        )
+    else:
+        import streamlit.components.v1 as components
+
+        components.html(
+            build_scroll_fix_script(),
+            height=0,
+            scrolling=False,
+        )
 
 
 def page_header(icon, title, subtitle):
     """Coloured banner at the top of every page.
 
     ``icon`` is a Material Symbols name such as "straighten".
+    The scroll fix is installed here too, so every page gets it
+    even if the entry-point copy was removed during navigation.
     """
+    fix_input_scrolling()
     with st.container(key="page-hero"):
         st.title(f":material/{icon}: {title}")
         st.caption(subtitle)
