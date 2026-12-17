@@ -247,6 +247,17 @@ Then open `http://localhost:8502` in your browser.
 
 ---
 
+## Screenshots
+
+Screenshots of the application are stored in
+`docs/screenshots/`.
+
+![SiteSure AI Home](docs/screenshots/home.png)
+
+![SiteSure AI Dashboard](docs/screenshots/dashboard.png)
+
+---
+
 ## Application Workflow
 
 ```text
@@ -260,6 +271,22 @@ Check Dashboard and Anomaly Flags
       ↓
 Download CSV or Excel Report
 ```
+
+---
+
+## Deployment
+
+The app is ready for **Streamlit Community Cloud** using this
+GitHub repository, the `main` branch and `app.py` as the main
+file. See [DEPLOYMENT.md](DEPLOYMENT.md) for exact step-by-step
+instructions.
+
+On Streamlit Community Cloud, SQLite storage is temporary.
+If the database is empty when the deployed app starts, demo
+projects are loaded automatically so the app is not blank.
+Records added on the deployed app may be lost when the app
+restarts. For permanent multi-user data, a cloud database
+would be needed for that use.
 
 ---
 
